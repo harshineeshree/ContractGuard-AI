@@ -9,7 +9,12 @@ import { ShieldIcon } from "./components/Icons";
 import { AnalysisError, httpError, toFriendlyError, validateFile } from "./lib/errors";
 import type { Contract, FriendlyError } from "./lib/types";
 
-const API_URL = "/api";
+// Local: "/api" (the Vite dev server forwards it to the backend).
+// Online: set VITE_API_URL to the backend address, for example
+// https://my-backend.onrender.com/api
+const API_URL = (
+  (import.meta.env.VITE_API_URL as string | undefined) ?? "/api"
+).replace(/\/+$/, "");
 
 // Same API call as before: GET /api/contracts
 async function fetchContracts(): Promise<Contract[]> {
@@ -230,3 +235,4 @@ function App() {
 }
 
 export default App;
+

@@ -1,11 +1,13 @@
+import os
 from pathlib import Path
 import re
 
-import pymupdf
-import pytesseract
-from PIL import Image
 from pypdf import PdfReader
 from docx import Document
+
+# pymupdf, pytesseract and Pillow are only needed for OCR (scanned PDFs).
+# They are imported inside the OCR function, so the app also starts on
+# a server where they are not installed (for example Render's free plan).
 
 
 # ============================================================
@@ -14,7 +16,15 @@ from docx import Document
 
 TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
-pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
+
+def configure_tesseract(pytesseract) -> None:
+    """
+    Use the Windows Tesseract path only when it exists.
+    On other systems pytesseract finds Tesseract on its own.
+    """
+
+    if os.name == "nt" and Path(TESSERACT_PATH).exists():
+        pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
 
 
 # ============================================================
@@ -80,6 +90,12 @@ def extract_pdf_with_ocr(path: Path) -> str:
     """
 
     try:
+        import pymupdf
+        import pytesseract
+        from PIL import Image
+
+        configure_tesseract(pytesseract)
+
         pdf_document = pymupdf.open(str(path))
 
         ocr_pages = []
@@ -120,7 +136,21 @@ def extract_pdf_with_ocr(path: Path) -> str:
 
         return extracted_text
 
+    except ModuleNotFoundError:
+        return (
+            "Error reading PDF: this looks like a scanned PDF and "
+            "OCR is not available on this server. Please upload a "
+            "text-based PDF, a DOCX or a TXT file."
+        )
+
     except Exception as e:
+        if "tesseract" in str(e).lower():
+            return (
+                "Error reading PDF: this looks like a scanned PDF and "
+                "OCR is not available on this server. Please upload a "
+                "text-based PDF, a DOCX or a TXT file."
+            )
+
         return f"Error reading PDF with OCR: {str(e)}"
 
 
@@ -269,3 +299,5 @@ def read_document(filename: str) -> str:
 
     except Exception as e:
         return f"Error reading document: {str(e)}"
+
+

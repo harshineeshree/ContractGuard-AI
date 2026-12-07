@@ -1,5 +1,7 @@
+import os
 from pathlib import Path
 import shutil
+import tempfile
 
 from fastapi import FastAPI, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,17 +16,34 @@ app = FastAPI(
 )
 
 
+# Websites that may call this API. On the server set ALLOWED_ORIGINS to
+# the frontend address, for example https://my-app.vercel.app
+# (several addresses can be separated by commas).
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+for origin in os.getenv("ALLOWED_ORIGINS", "").split(","):
+    origin = origin.strip().rstrip("/")
+
+    if origin:
+        allowed_origins.append(origin)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# STORE_RESULTS=false: analyse and return the result, but save nothing
+# (no Supabase writes, no uploaded file kept). Use this on a public demo.
+# Default is true, which keeps the normal local behaviour.
+STORE_RESULTS = os.getenv("STORE_RESULTS", "true").lower() != "false"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -63,14 +82,29 @@ async def analyze_contract(file: UploadFile = File(...)):
 
     safe_filename = Path(file.filename).name
 
-    file_path = CONTRACTS_FOLDER / safe_filename
+    if STORE_RESULTS:
+        file_path = CONTRACTS_FOLDER / safe_filename
 
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
 
-    # IMPORTANT:
-    # Analyze the actual uploaded/saved file.
-    report = analyze_contract_file(str(file_path))
+        # IMPORTANT:
+        # Analyze the actual uploaded/saved file.
+        report = analyze_contract_file(str(file_path))
+
+    else:
+        # Public demo: use a temporary folder that is deleted right
+        # after the analysis, and do not write to Supabase.
+        with tempfile.TemporaryDirectory() as temp_folder:
+            file_path = Path(temp_folder) / safe_filename
+
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
+
+            report = analyze_contract_file(
+                str(file_path),
+                store_results=False
+            )
 
     return {
         "filename": safe_filename,
@@ -80,6 +114,16 @@ async def analyze_contract(file: UploadFile = File(...)):
 
 @app.get("/api/contracts")
 def get_contracts():
+
+    # On a public demo, set HISTORY_ENABLED=false so visitors cannot
+    # see contracts that other people uploaded.
+    if (
+        not STORE_RESULTS
+        or os.getenv("HISTORY_ENABLED", "true").lower() == "false"
+    ):
+        return {
+            "contracts": []
+        }
 
     from .database import supabase
 

@@ -1,10 +1,12 @@
 from .document_reader import read_document
 from .metadata_extractor import extract_contract_metadata
 from .report_generator import generate_contract_report
-from .database import save_contract, save_contract_risks
 
 
-def analyze_contract_file(filename: str) -> str:
+def analyze_contract_file(
+    filename: str,
+    store_results: bool = True
+) -> str:
     """
     Complete ContractGuard analysis pipeline.
 
@@ -17,11 +19,14 @@ def analyze_contract_file(filename: str) -> str:
         ↓
     Detect Risks
         ↓
-    Save Contract to Supabase
+    Save Contract to Supabase   (only if store_results is True)
         ↓
-    Save Risks to Supabase
+    Save Risks to Supabase      (only if store_results is True)
         ↓
     Generate Report
+
+    With store_results=False nothing is written to Supabase and
+    no Supabase keys are needed.
     """
 
     contract_text = read_document(filename)
@@ -39,20 +44,25 @@ def analyze_contract_file(filename: str) -> str:
         contract_text
     )
 
-    # Save contract information
-    saved_contract = save_contract(metadata)
+    if store_results:
+        # Imported here so the app can start without Supabase keys
+        # when results are not stored.
+        from .database import save_contract, save_contract_risks
 
-    if not saved_contract:
-        return "Failed to save contract to Supabase."
+        # Save contract information
+        saved_contract = save_contract(metadata)
 
-    # Get the generated contract ID
-    contract_id = saved_contract[0]["id"]
+        if not saved_contract:
+            return "Failed to save contract to Supabase."
 
-    # Save detected risks
-    save_contract_risks(
-        contract_id,
-        metadata.risks
-    )
+        # Get the generated contract ID
+        contract_id = saved_contract[0]["id"]
+
+        # Save detected risks
+        save_contract_risks(
+            contract_id,
+            metadata.risks
+        )
 
     # Generate final report
     report = generate_contract_report(metadata)

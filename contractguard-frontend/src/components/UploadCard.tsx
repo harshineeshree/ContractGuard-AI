@@ -10,6 +10,10 @@ interface UploadCardProps {
   onAnalyze: () => void;
 }
 
+// True on the hosted demo (VITE_API_URL is set at build time). The demo
+// does not store anything. Locally it is false, so the old wording stays.
+const HOSTED_DEMO = Boolean(import.meta.env.VITE_API_URL);
+
 export function UploadCard({ file, loading, onSelect, onAnalyze }: UploadCardProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -133,8 +137,9 @@ export function UploadCard({ file, loading, onSelect, onAnalyze }: UploadCardPro
       </div>
 
       <p className="upload-note">
-        Your file is sent to your ContractGuard server for analysis, and the results are saved to
-        your history.
+        {HOSTED_DEMO
+          ? "Your file is sent to the ContractGuard server for analysis. Nothing is stored: the file is deleted right after the analysis and the result is not saved."
+          : "Your file is sent to your ContractGuard server for analysis, and the results are saved to your history."}
       </p>
     </section>
   );

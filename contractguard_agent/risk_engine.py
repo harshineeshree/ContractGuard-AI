@@ -14,6 +14,20 @@ class RiskFinding:
     severity: str
 
 
+def has_word(lower_text: str, words) -> bool:
+    """
+    True if any word or phrase appears as a whole word.
+    Stops "mediation" matching inside "remediation".
+    """
+
+    import re
+
+    return any(
+        re.search(r"\b" + re.escape(word) + r"\b", lower_text)
+        for word in words
+    )
+
+
 def analyze_contract_risks(
     contract_text: str
 ) -> List[RiskFinding]:
@@ -25,7 +39,8 @@ def analyze_contract_risks(
 
     risks: List[RiskFinding] = []
 
-    text = contract_text.strip()
+    # Single spaces, so a phrase split across two lines still matches.
+    text = " ".join(contract_text.split())
     lower_text = text.lower()
 
     # ----------------------------------------
@@ -73,9 +88,9 @@ def analyze_contract_risks(
     # DISPUTE RESOLUTION
     # ----------------------------------------
 
-    if not any(
-        keyword in lower_text
-        for keyword in [
+    if not has_word(
+        lower_text,
+        [
             "dispute resolution",
             "arbitration",
             "mediation",
@@ -106,10 +121,11 @@ def analyze_contract_risks(
         or "service provider" in lower_text
     ):
 
-        if not any(
-            keyword in lower_text
-            for keyword in [
+        if not has_word(
+            lower_text,
+            [
                 "service level",
+                "service levels",
                 "sla",
                 "service-level agreement",
             ]
@@ -170,13 +186,14 @@ def analyze_contract_risks(
     # PAYMENT
     # ----------------------------------------
 
-    if not any(
-        keyword in lower_text
-        for keyword in [
+    if not has_word(
+        lower_text,
+        [
             "payment",
             "pay",
             "invoice",
             "fee",
+            "fees",
             "price",
         ]
     ):

@@ -5,6 +5,9 @@ import type { Contract } from "../lib/types";
 import { RiskBadge } from "./RiskBadge";
 import { FileIcon } from "./Icons";
 
+// True on the hosted demo (VITE_API_URL set at build time), where nothing is saved.
+const HOSTED_DEMO = Boolean(import.meta.env.VITE_API_URL);
+
 interface HistoryTableProps {
   contracts: Contract[];
   loading: boolean;
@@ -50,7 +53,9 @@ export function HistoryTable({ contracts, loading, error, onRetry }: HistoryTabl
     setRiskFilter("All");
   };
 
-  let subtitle = "Every contract you analyze is saved here so you can come back to it.";
+  let subtitle = HOSTED_DEMO
+    ? "This demo does not save anything, so nothing is listed here."
+    : "Every contract you analyze is saved here so you can come back to it.";
   if (contracts.length > 0) {
     subtitle = `${contracts.length} contract${contracts.length === 1 ? "" : "s"} analyzed`;
     if (highCount > 0) subtitle += `, ${highCount} rated high risk`;
@@ -60,11 +65,13 @@ export function HistoryTable({ contracts, loading, error, onRetry }: HistoryTabl
   return (
     <section className="history" aria-labelledby="history-title">
       <div className="section-head section-head--row">
-        <div>
+        <div className="section-head-text">
           <h2 id="history-title" className="section-title">
             Past analyses
           </h2>
-          <p className="section-subtitle">{subtitle}</p>
+          <p className="section-subtitle" style={{ whiteSpace: "normal" }}>
+            {subtitle}
+          </p>
         </div>
         {!loading && (
           <button type="button" className="button button--secondary button--sm" onClick={onRetry}>
@@ -122,7 +129,11 @@ export function HistoryTable({ contracts, loading, error, onRetry }: HistoryTabl
         </div>
       ) : sorted.length === 0 ? (
         <div className="card history-state">
-          <p>No contracts analyzed yet. Upload one above and it will appear here.</p>
+          <p>
+            {HOSTED_DEMO
+              ? "History is turned off on this demo, so analyses are not saved."
+              : "No contracts analyzed yet. Upload one above and it will appear here."}
+          </p>
         </div>
       ) : visible.length === 0 ? (
         <div className="card history-state">

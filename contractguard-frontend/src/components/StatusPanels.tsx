@@ -1,6 +1,9 @@
 import type { FriendlyError } from "../lib/types";
 import { AlertIcon, CloseIcon } from "./Icons";
 
+// True on the hosted demo (VITE_API_URL set at build time), where nothing is saved.
+const HOSTED_DEMO = Boolean(import.meta.env.VITE_API_URL);
+
 interface ErrorBannerProps {
   error: FriendlyError;
   onRetry?: () => void;
@@ -57,7 +60,8 @@ export function AnalyzingPanel({ fileName }: { fileName: string }) {
         <li>Checking for missing or risky clauses</li>
       </ul>
       <p className="analyzing-note">
-        Keep this tab open. Your results will appear here, and the analysis is saved to Past analyses.
+        Keep this tab open. Your results will appear here
+        {HOSTED_DEMO ? "." : ", and the analysis is saved to Past analyses."}
       </p>
     </section>
   );

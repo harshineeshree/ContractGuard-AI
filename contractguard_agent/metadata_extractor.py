@@ -19,7 +19,10 @@ def extract_contract_metadata(
     """
 
     text = contract_text.strip()
-    lower_text = text.lower()
+    # One-line copy with single spaces. PDFs and DOCX files break
+    # sentences and dates across lines ("January 31,\n2027").
+    flat = " ".join(text.split())
+    lower_text = flat.lower()
 
     # ----------------------------------------
     # CONTRACT TYPE
@@ -27,10 +30,23 @@ def extract_contract_metadata(
 
     contract_type = "Other / Unknown Contract Type"
 
-    if (
+    # Look at the title area first. A long contract mentions many
+    # other words (like "non-disclosure") deep inside the text.
+    title_text = lower_text[:1500]
+
+    if "master services agreement" in title_text:
+        contract_type = "Master Services Agreement"
+
+    elif "non-disclosure" in title_text or "confidentiality agreement" in title_text:
+        contract_type = "NDA - Non-Disclosure Agreement"
+
+    elif "service agreement" in title_text or "services agreement" in title_text:
+        contract_type = "Service Agreement"
+
+    elif (
         "non-disclosure" in lower_text
         or "confidentiality agreement" in lower_text
-    ):
+    ) and len(text) < 20000:
         contract_type = "NDA - Non-Disclosure Agreement"
 
     elif (
@@ -65,6 +81,23 @@ def extract_contract_metadata(
         r"Expiration Date:\s*(.+)"
     )
 
+    # Fallbacks for contracts that write dates inside sentences.
+    date_pattern = r"([A-Z][a-z]+ \d{1,2}, \d{4})"
+
+    if not effective_date:
+        effective_date = extract_value(
+            flat,
+            r"(?:effective from|effective as of|entered into as of|made on|made as of|dated as of)\s+"
+            + date_pattern
+        )
+
+    if not expiration_date:
+        expiration_date = extract_value(
+            flat,
+            r"(?:remain in force until|in force until|valid until|expires on|expire on|until)\s+"
+            + date_pattern
+        )
+
     # ----------------------------------------
     # PAYMENT
     # ----------------------------------------
@@ -74,7 +107,7 @@ def extract_contract_metadata(
 
     payment_match = re.search(
         r"pay.*?(INR\s*[\d,]+)\s*(per\s+\w+)",
-        text,
+        flat,
         re.IGNORECASE
     )
 
@@ -91,7 +124,7 @@ def extract_contract_metadata(
     renewal_match = re.search(
         r"The agreement will\s+"
         r"(automatically renew.*?before expiration\.)",
-        text,
+        flat,
         re.IGNORECASE | re.DOTALL
     )
 
@@ -108,7 +141,7 @@ def extract_contract_metadata(
 
     renewal_notice_match = re.search(
         r"(\d+)\s*days?\s*before\s*expiration",
-        text,
+        flat,
         re.IGNORECASE
     )
 
@@ -140,15 +173,24 @@ def extract_contract_metadata(
 
     termination_notice_period = None
 
-    termination_match = re.search(
-        r"terminate.*?(\d+)\s*days?\s*written\s*notice",
-        text,
-        re.IGNORECASE | re.DOTALL
+    termination_days = re.findall(
+        r"terminate[^.]{0,200}?(\d+)\s*(?:calendar\s+)?days?[\u2019']?\s*(?:prior\s+)?(?:written\s*)?notice",
+        flat,
+        re.IGNORECASE
     )
 
-    if termination_match:
+    # A long contract can have several different notice periods
+    # (for example 30 days for one case and 90 for another).
+    different_days = sorted(set(termination_days), key=int)
+
+    if len(different_days) == 1:
+        termination_notice_period = different_days[0] + " days"
+
+    elif len(different_days) > 1:
         termination_notice_period = (
-            termination_match.group(1) + " days"
+            "Varies by clause ("
+            + ", ".join(different_days)
+            + " days), see contract"
         )
 
     # ----------------------------------------
@@ -168,7 +210,7 @@ def extract_contract_metadata(
 
     parties_match = re.search(
         r"This .*? is between (.*?)\.",
-        text,
+        flat,
         re.IGNORECASE | re.DOTALL
     )
 
@@ -176,6 +218,20 @@ def extract_contract_metadata(
         parties = clean_text(
             parties_match.group(1)
         )
+
+    # Fallback: "... between A ("Client") and B ("Provider")"
+    if not parties:
+        pm = re.search(
+            r"(?:entered into|made)[^.]{0,200}?between\s+(.+?)\s*\(\s*[\"\u201c]"
+            r".{0,60}?\)\s*and\s+(.+?)\s*\(\s*[\"\u201c]",
+            flat,
+            re.IGNORECASE | re.DOTALL
+        )
+
+        if pm:
+            first = re.split(r",\s+(?:a|an)\s", clean_text(pm.group(1)))[0]
+            second = re.split(r",\s+(?:a|an)\s", clean_text(pm.group(2)))[0]
+            parties = first + " and " + second
 
     # ----------------------------------------
     # CONTRACT DURATION
@@ -186,6 +242,9 @@ def extract_contract_metadata(
     if effective_date and expiration_date:
         contract_duration = "Approximately 1 year"
 
+    elif re.search(r"continue until terminated", flat, re.IGNORECASE):
+        contract_duration = "No fixed end date (continues until terminated)"
+
     # ----------------------------------------
     # MISSING INFORMATION
     # ----------------------------------------
@@ -193,6 +252,41 @@ def extract_contract_metadata(
     governing_law = "Not specified"
     dispute_resolution = "Not specified"
     scope_of_work = "Not specified"
+
+    law_match = re.search(
+        r"governed by[^.]{0,120}?laws? of\s+(?:the\s+)?"
+        r"(?:State of\s+|Republic of\s+)?([A-Z][A-Za-z ]{1,40}?)"
+        r"(?=[,.;]|\s+(?:applicable|without|and|for))",
+        flat
+    )
+
+    if law_match:
+        governing_law = clean_text(law_match.group(1))
+
+    methods = [
+        name
+        for name, word in [
+            ("Mediation", r"\bmediation\b"),
+            ("Arbitration", r"\barbitration\b"),
+            ("Dispute resolution procedure", r"\bdispute resolution\b"),
+        ]
+        if re.search(word, lower_text)
+    ]
+
+    if len(methods) > 1 and "Dispute resolution procedure" in methods:
+        methods.remove("Dispute resolution procedure")
+
+    if methods:
+        dispute_resolution = ", ".join(methods)
+
+    scope_match = re.search(
+        r"scope of work\s*\n\s*(.+)",
+        text,
+        re.IGNORECASE
+    )
+
+    if scope_match:
+        scope_of_work = clean_text(scope_match.group(1))
     important_obligations = "Not specified"
 
     # ----------------------------------------

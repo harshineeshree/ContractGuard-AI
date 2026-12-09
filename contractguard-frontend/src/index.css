@@ -1,61 +1,77 @@
-/* Design tokens and base styles for ContractGuard AI */
+/* Design tokens and base styles for ContractGuard AI.
+   Look: white paper on a grey-green desk, serif headings, teal ink,
+   a yellow highlighter and a red pen for problems. */
 
 :root {
-  /* Neutrals */
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --surface-muted: #f9fafb;
-  --border: #e2e6eb;
-  --border-strong: #cdd3db;
-  --text: #1c2430;
-  --text-muted: #566170;
-  --text-faint: #6b7584;
+  --desk: #e4e9e6;
+  --paper: #ffffff;
+  --paper-2: #f3f6f4;
+  --ink: #1c2230;
+  --muted: #56625e;
+  --line: #bfc9c5;
+  --line-soft: #dbe2df;
 
-  /* Accent: a calm ink blue */
-  --accent: #1f5a85;
-  --accent-hover: #184a6e;
-  --accent-soft: #eaf2f8;
-  --accent-ring: rgba(31, 90, 133, 0.35);
+  --teal: #0e6b6b;
+  --teal-hover: #0b5656;
+  --teal-soft: rgba(14, 107, 107, 0.08);
 
-  /* Risk colors */
-  --high: #a32121;
-  --high-bg: #fdeeee;
-  --high-border: #f2c4c4;
-  --medium: #8a5300;
-  --medium-bg: #fff5e0;
-  --medium-border: #f0d49c;
-  --low: #1d6a42;
-  --low-bg: #e8f5ee;
-  --low-border: #bcdfca;
-  --unknown: #566170;
-  --unknown-bg: #eef0f3;
-  --unknown-border: #d8dde3;
+  --mark: #ffe27a;
+  --mark-ink: #1c2230;
+  --mark-line: #c99a00;
 
-  /* Shape and depth */
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.05);
+  --pen: #b3261e;
+  --pen-soft: rgba(179, 38, 30, 0.07);
+  --ok: #0e7a4f;
+  --ok-soft: rgba(14, 122, 79, 0.09);
 
-  /* Type */
-  --sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-paper: 0 1px 0 var(--line), 0 24px 50px -28px rgba(0, 0, 0, 0.4);
+  --shadow-sheet: 0 1px 0 var(--line), 0 12px 30px -24px rgba(0, 0, 0, 0.35);
+
+  --radius: 4px;
+  --radius-btn: 8px;
+
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
 
-  /* Motion */
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --fast: 120ms;
-  --medium-duration: 200ms;
 
-  color-scheme: light;
-  font-family: var(--sans);
-  font-size: 16px;
-  line-height: 1.55;
-  color: var(--text);
-  background: var(--bg);
+  color-scheme: light dark;
+  font: 400 1rem/1.55 var(--sans);
+  color: var(--ink);
+  background: var(--desk);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #10191a;
+    --paper: #1a2526;
+    --paper-2: #212e2f;
+    --ink: #e8efec;
+    --muted: #9baaa5;
+    --line: #3a4b4c;
+    --line-soft: #2c3a3b;
+
+    --teal: #4fc3c3;
+    --teal-hover: #7ad6d6;
+    --teal-soft: rgba(79, 195, 195, 0.1);
+
+    --mark: #e8c94f;
+    --mark-ink: #1c2230;
+    --mark-line: #e8c94f;
+
+    --pen: #ff8c82;
+    --pen-soft: rgba(255, 140, 130, 0.1);
+    --ok: #4fd39a;
+    --ok-soft: rgba(79, 211, 154, 0.1);
+
+    --shadow-paper: 0 1px 0 var(--line), 0 24px 50px -28px rgba(0, 0, 0, 0.8);
+    --shadow-sheet: 0 1px 0 var(--line), 0 12px 30px -24px rgba(0, 0, 0, 0.7);
+  }
 }
 
 *,
@@ -67,7 +83,7 @@
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--bg);
+  background: var(--desk);
 }
 
 h1,
@@ -78,24 +94,29 @@ p,
 dl,
 dd,
 ol,
+ul,
 figure,
 blockquote {
   margin: 0;
 }
 
-ol {
+ol,
+ul {
   padding: 0;
   list-style: none;
 }
 
-button {
+button,
+input,
+select {
   font: inherit;
   color: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+  border-radius: var(--radius);
 }
 
 .visually-hidden {
@@ -111,7 +132,7 @@ button {
 }
 
 .muted {
-  color: var(--text-faint);
+  color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

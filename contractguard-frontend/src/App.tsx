@@ -5,7 +5,7 @@ import { AnalyzingPanel, ErrorBanner } from "./components/StatusPanels";
 import { Results } from "./components/Results";
 import { HistoryTable } from "./components/HistoryTable";
 import { HowItWorks } from "./components/HowItWorks";
-import { ShieldIcon } from "./components/Icons";
+import { BrandMark } from "./components/Icons";
 import { AnalysisError, httpError, toFriendlyError, validateFile } from "./lib/errors";
 import type { Contract, FriendlyError } from "./lib/types";
 
@@ -165,9 +165,7 @@ function App() {
     <div className="app">
       <header className="app-header">
         <div className="container app-header-inner">
-          <span className="brand-mark">
-            <ShieldIcon size={22} />
-          </span>
+          <BrandMark />
           <div>
             <p className="brand-name">ContractGuard AI</p>
             <p className="brand-tagline">Contract intelligence and compliance</p>
@@ -176,30 +174,41 @@ function App() {
       </header>
 
       <main className="container main">
-        <div className="page-intro">
-          <p className="eyebrow">Contract review</p>
-          <h1>Know what you're signing before you sign it</h1>
-          <p>
-            Upload a contract and ContractGuard reads it for you. In about a minute you'll see who
-            it's between, what it costs, when it ends, the date you must give notice by, and the
-            clauses that could cause you trouble.
-          </p>
+        <div className="hero">
+          <div className="page-intro">
+            <p className="eyebrow">Contract review</p>
+            <h1>
+              Know what you're <mark>signing</mark> before you sign.
+            </h1>
+            <p>
+              Upload a contract and ContractGuard reads it for you. In about a minute you'll see
+              who it's between, what it costs, when it ends, the date you must give notice by, and
+              the clauses that could cause you trouble.
+            </p>
+            <ul className="intro-facts">
+              <li>PDF, DOCX or TXT</li>
+              <li>About a minute per contract</li>
+              <li>Results in plain language</li>
+            </ul>
+          </div>
+
+          <div className="hero-form">
+            <UploadCard
+              file={file}
+              loading={loading}
+              onSelect={selectFile}
+              onAnalyze={analyzeContract}
+            />
+
+            {error && (
+              <ErrorBanner
+                error={error}
+                onRetry={file && !loading ? analyzeContract : undefined}
+                onDismiss={() => setError(null)}
+              />
+            )}
+          </div>
         </div>
-
-        <UploadCard
-          file={file}
-          loading={loading}
-          onSelect={selectFile}
-          onAnalyze={analyzeContract}
-        />
-
-        {error && (
-          <ErrorBanner
-            error={error}
-            onRetry={file && !loading ? analyzeContract : undefined}
-            onDismiss={() => setError(null)}
-          />
-        )}
 
         <div ref={resultsRef} className="results-anchor">
           {loading && file ? (

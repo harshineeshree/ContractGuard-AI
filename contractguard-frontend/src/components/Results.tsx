@@ -345,7 +345,9 @@ function RisksCard({ risks }: { risks: Risk[] }) {
                   <figcaption className="label">
                     <AlertIcon size={14} /> Evidence from the contract
                   </figcaption>
-                  <blockquote>{risk.evidence}</blockquote>
+                  <blockquote>
+                    <span className="hl">{risk.evidence}</span>
+                  </blockquote>
                 </figure>
               )}
             </li>

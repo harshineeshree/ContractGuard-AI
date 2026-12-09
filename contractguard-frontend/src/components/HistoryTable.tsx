@@ -25,7 +25,6 @@ function show(value: string | null) {
 
 export function HistoryTable({ contracts, loading, error, onRetry }: HistoryTableProps) {
   const searchId = useId();
-  const riskId = useId();
   const [query, setQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState<RiskFilter>("All");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -45,7 +44,21 @@ export function HistoryTable({ contracts, loading, error, onRetry }: HistoryTabl
     return matchesText && matchesRisk;
   });
 
-  const highCount = contracts.filter((c) => toSeverity(c.risk_level) === "High").length;
+  const countFor = (level: Severity) =>
+    contracts.filter((c) => toSeverity(c.risk_level) === level).length;
+  const highCount = countFor("High");
+
+  const allTabs: { value: RiskFilter; label: string; count: number }[] = [
+    { value: "All", label: "All", count: contracts.length },
+    { value: "High", label: "High", count: highCount },
+    { value: "Medium", label: "Medium", count: countFor("Medium") },
+    { value: "Low", label: "Low", count: countFor("Low") },
+    { value: "Unknown", label: "Not assessed", count: countFor("Unknown") },
+  ];
+  // Hide empty levels, but keep "All" and the one currently selected.
+  const riskTabs = allTabs.filter(
+    (tab) => tab.value === "All" || tab.value === riskFilter || tab.count > 0
+  );
   const filtered = needle !== "" || riskFilter !== "All";
 
   const clearFilters = () => {
@@ -96,21 +109,26 @@ export function HistoryTable({ contracts, loading, error, onRetry }: HistoryTabl
             />
           </div>
           <div className="filter-field">
-            <label htmlFor={riskId} className="label">
+            <span className="label" id="risk-filter-label">
               Risk level
-            </label>
-            <select
-              id={riskId}
-              className="input"
-              value={riskFilter}
-              onChange={(event) => setRiskFilter(event.target.value as RiskFilter)}
-            >
-              <option value="All">All levels</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-              <option value="Unknown">Not assessed</option>
-            </select>
+            </span>
+            <div className="tabs" role="group" aria-labelledby="risk-filter-label">
+              {riskTabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  className="tab"
+                  aria-pressed={riskFilter === tab.value}
+                  onClick={() => {
+                    setRiskFilter(tab.value);
+                    setLimit(PAGE_SIZE);
+                  }}
+                >
+                  {tab.label}
+                  <span className="tab-count">{tab.count}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -125,15 +125,22 @@ export function UploadCard({ file, loading, onSelect, onAnalyze }: UploadCardPro
           <p className="upload-empty">No file chosen yet.</p>
         )}
 
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={onAnalyze}
-          disabled={!file || loading}
-        >
-          {loading && <span className="spinner" aria-hidden="true" />}
-          {loading ? "Analyzing…" : "Analyze contract"}
-        </button>
+        <div className="sign">
+          {file && !loading && (
+            <span className="flag" aria-hidden="true">
+              START HERE
+            </span>
+          )}
+          <button
+            type="button"
+            className="button button--primary button--block"
+            onClick={onAnalyze}
+            disabled={!file || loading}
+          >
+            {loading && <span className="spinner" aria-hidden="true" />}
+            {loading ? "Analyzing…" : "Analyze contract"}
+          </button>
+        </div>
       </div>
 
       <p className="upload-note">

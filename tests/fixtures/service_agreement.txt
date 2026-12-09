@@ -1,0 +1,21 @@
+SERVICE AGREEMENT
+
+This Service Agreement is entered into between Acme Corporation ("Client") and Globex Services Ltd ("Provider").
+
+Effective Date: January 1, 2026
+This Agreement shall remain in force until December 31, 2026.
+
+1. Scope of Work
+The Provider will deliver software maintenance and support services.
+
+2. Payment
+The Client shall pay $5,000 per month, payable monthly within 30 days of invoice.
+
+3. Renewal
+This Agreement shall automatically renew for successive one-year terms unless either party provides written notice of non-renewal at least 60 days before the end of the current term.
+
+4. Termination
+Either party may terminate this Agreement with 30 days written notice.
+
+5. Confidentiality
+Each party shall keep the other party's confidential information secret.

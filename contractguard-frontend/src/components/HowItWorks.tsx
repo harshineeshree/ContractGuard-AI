@@ -1,4 +1,5 @@
 // Shown before the first analysis, so new users know what to expect.
+import { SectionHeader, Sheet } from "../design-system";
 
 const STEPS = [
   {
@@ -27,17 +28,16 @@ const CHECKS = [
 export function HowItWorks() {
   return (
     <section className="how" aria-labelledby="how-title">
-      <div className="section-head">
-        <h2 id="how-title" className="section-title">
-          How it works
-        </h2>
-        <p className="section-subtitle">Three steps, about a minute per contract.</p>
-      </div>
+      <SectionHeader
+        id="how-title"
+        title="How it works"
+        subtitle="Three steps, about a minute per contract."
+      />
 
       <div className="how-grid">
         <ol className="how-steps">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="card how-step">
+            <Sheet as="li" key={step.title} className="how-step" enter stagger={index + 1}>
               <span className="how-number" aria-hidden="true">
                 {index + 1}
               </span>
@@ -45,18 +45,18 @@ export function HowItWorks() {
                 <h3 className="how-step-title">{step.title}</h3>
                 <p className="how-step-text">{step.text}</p>
               </div>
-            </li>
+            </Sheet>
           ))}
         </ol>
 
-        <div className="card how-checks">
+        <Sheet className="how-checks" enter stagger={4}>
           <h3 className="how-step-title">What ContractGuard checks</h3>
           <ul>
             {CHECKS.map((check) => (
               <li key={check}>{check}</li>
             ))}
           </ul>
-        </div>
+        </Sheet>
       </div>
     </section>
   );

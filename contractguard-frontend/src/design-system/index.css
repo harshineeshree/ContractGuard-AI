@@ -1,0 +1,5 @@
+/* ContractGuard design system: import this once, before any app styles. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./motion.css";
+@import "./components.css";

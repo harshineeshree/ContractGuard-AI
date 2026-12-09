@@ -1,4 +1,13 @@
+import { Badge } from "../design-system";
+import type { BadgeTone } from "../design-system";
 import type { Severity } from "../lib/report";
+
+const TONE: Record<Severity, BadgeTone> = {
+  High: "high",
+  Medium: "medium",
+  Low: "low",
+  Unknown: "neutral",
+};
 
 interface RiskBadgeProps {
   level: Severity;
@@ -7,12 +16,9 @@ interface RiskBadgeProps {
 }
 
 export function RiskBadge({ level, size = "sm", suffix = "" }: RiskBadgeProps) {
-  const label = level === "Unknown" ? "Not assessed" : `${level}${suffix}`;
-
   return (
-    <span className={`badge badge--${level.toLowerCase()} badge--${size}`}>
-      <span className="badge-dot" aria-hidden="true" />
-      {label}
-    </span>
+    <Badge tone={TONE[level]} size={size}>
+      {level === "Unknown" ? "Not assessed" : `${level}${suffix}`}
+    </Badge>
   );
 }

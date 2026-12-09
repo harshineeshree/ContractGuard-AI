@@ -27,10 +27,10 @@ function Svg({ size = 20, children }: IconProps & { children: ReactNode }) {
 // Filled brand shield with a check mark.
 export const BrandMark = ({ size = 34 }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="var(--teal)" />
+    <path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="var(--color-accent)" />
     <path
       d="m10.5 16 4 4 7-8"
-      stroke="var(--paper)"
+      stroke="var(--color-paper)"
       strokeWidth="2.6"
       fill="none"
       strokeLinecap="round"

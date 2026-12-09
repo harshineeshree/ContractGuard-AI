@@ -1,0 +1,77 @@
+/* ==========================================================================
+   ContractGuard design system: motion
+   Rules: durations come only from --motion-100/150/200/300; things arrive
+   with --ease-out and leave with --ease-in; only transform and opacity move.
+   The only loops are the spinner and the indeterminate progress bar, which
+   show that work is happening.
+   ========================================================================== */
+
+@keyframes ds-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-distance));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--motion-distance) * -1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ds-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ds-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* Enter utilities. Set --ds-stagger: <index> to delay items in a list. */
+.ds-enter {
+  animation: ds-rise var(--motion-300) var(--ease-out) both;
+  animation-delay: calc(min(var(--ds-stagger, 0), 8) * var(--motion-stagger));
+}
+
+.ds-enter-fast {
+  animation: ds-rise var(--motion-200) var(--ease-out) both;
+  animation-delay: calc(min(var(--ds-stagger, 0), 8) * var(--motion-stagger));
+}
+
+.ds-fade-in {
+  animation: ds-fade var(--motion-200) var(--ease-out) both;
+}

@@ -1,7 +1,17 @@
 import { useId, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { formatFileSize } from "../lib/report";
-import { CloseIcon, FileIcon, UploadIcon } from "./Icons";
+import {
+  Button,
+  CloseIcon,
+  cx,
+  FileIcon,
+  IconButton,
+  SectionHeader,
+  Sheet,
+  SignHere,
+  UploadIcon,
+} from "../design-system";
 
 interface UploadCardProps {
   file: File | null;
@@ -9,10 +19,6 @@ interface UploadCardProps {
   onSelect: (file: File | null) => void;
   onAnalyze: () => void;
 }
-
-// True on the hosted demo (VITE_API_URL is set at build time). The demo
-// does not store anything. Locally it is false, so the old wording stays.
-const HOSTED_DEMO = Boolean(import.meta.env.VITE_API_URL);
 
 export function UploadCard({ file, loading, onSelect, onAnalyze }: UploadCardProps) {
   const inputId = useId();
@@ -51,24 +57,23 @@ export function UploadCard({ file, loading, onSelect, onAnalyze }: UploadCardPro
   };
 
   return (
-    <section className="card upload-card" aria-labelledby="upload-title">
-      <div className="card-head">
-        <h2 id="upload-title" className="card-title">
-          Upload a contract
-        </h2>
-        <p className="card-subtitle">
-          Choose one contract at a time. We'll pull out the key terms, flag the renewal deadline and
-          list every risk we find.
-        </p>
-      </div>
+    <Sheet
+      as="section"
+      elevation="raised"
+      padding="lg"
+      className="upload-card ds-enter"
+      aria-labelledby="upload-title"
+    >
+      <SectionHeader
+        id="upload-title"
+        size="card"
+        title="Upload a contract"
+        subtitle="Choose one contract at a time. We'll pull out the key terms, flag the renewal deadline and list every risk we find."
+      />
 
       <label
         htmlFor={inputId}
-        className={[
-          "dropzone",
-          dragging ? "is-dragging" : "",
-          loading ? "is-disabled" : "",
-        ].join(" ")}
+        className={cx("dropzone", dragging && "is-dragging", loading && "is-disabled")}
         onDragEnter={handleDragEnter}
         onDragOver={(event) => event.preventDefault()}
         onDragLeave={handleDragLeave}
@@ -100,7 +105,7 @@ export function UploadCard({ file, loading, onSelect, onAnalyze }: UploadCardPro
 
       <div className="upload-actions">
         {file ? (
-          <div className="file-chip">
+          <div className="file-chip ds-enter-fast" key={file.name}>
             <span className="file-chip-icon">
               <FileIcon size={18} />
             </span>
@@ -110,37 +115,32 @@ export function UploadCard({ file, loading, onSelect, onAnalyze }: UploadCardPro
               </span>
               <span className="file-chip-size">{formatFileSize(file.size)}</span>
             </span>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={clearFile}
-              disabled={loading}
-              aria-label={`Remove ${file.name}`}
-              title="Remove file"
-            >
+            <IconButton label={`Remove ${file.name}`} onClick={clearFile} disabled={loading}>
               <CloseIcon size={16} />
-            </button>
+            </IconButton>
           </div>
         ) : (
           <p className="upload-empty">No file chosen yet.</p>
         )}
 
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={onAnalyze}
-          disabled={!file || loading}
-        >
-          {loading && <span className="spinner" aria-hidden="true" />}
-          {loading ? "Analyzing…" : "Analyze contract"}
-        </button>
+        <SignHere label="START HERE" show={Boolean(file) && !loading}>
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            onClick={onAnalyze}
+            disabled={!file}
+            loading={loading}
+          >
+            {loading ? "Analyzing…" : "Analyze contract"}
+          </Button>
+        </SignHere>
       </div>
 
       <p className="upload-note">
-        {HOSTED_DEMO
-          ? "Your file is sent to the ContractGuard server for analysis. Nothing is stored: the file is deleted right after the analysis and the result is not saved."
-          : "Your file is sent to your ContractGuard server for analysis, and the results are saved to your history."}
+        Your file is read on the ContractGuard server and deleted right after. The summary and
+        risks are saved to your private history, which only you can see.
       </p>
-    </section>
+    </Sheet>
   );
 }

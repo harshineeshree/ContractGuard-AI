@@ -1,8 +1,5 @@
 import type { FriendlyError } from "../lib/types";
-import { AlertIcon, CloseIcon } from "./Icons";
-
-// True on the hosted demo (VITE_API_URL set at build time), where nothing is saved.
-const HOSTED_DEMO = Boolean(import.meta.env.VITE_API_URL);
+import { Alert, Button, ProgressBar, Sheet, Spinner, stagger } from "../design-system";
 
 interface ErrorBannerProps {
   error: FriendlyError;
@@ -12,57 +9,56 @@ interface ErrorBannerProps {
 
 export function ErrorBanner({ error, onRetry, onDismiss }: ErrorBannerProps) {
   return (
-    <div className="error-banner" role="alert">
-      <span className="error-banner-icon">
-        <AlertIcon />
-      </span>
-      <div className="error-banner-body">
-        <p className="error-banner-title">{error.title}</p>
-        <p className="error-banner-detail">{error.detail}</p>
-        {onRetry && (
-          <button type="button" className="button button--secondary button--sm" onClick={onRetry}>
+    <Alert
+      tone="danger"
+      title={error.title}
+      onDismiss={onDismiss}
+      dismissLabel="Dismiss error"
+      action={
+        onRetry && (
+          <Button size="sm" onClick={onRetry}>
             Try again
-          </button>
-        )}
-      </div>
-      <button
-        type="button"
-        className="icon-button"
-        onClick={onDismiss}
-        aria-label="Dismiss error"
-        title="Dismiss"
-      >
-        <CloseIcon size={16} />
-      </button>
-    </div>
+          </Button>
+        )
+      }
+    >
+      {error.detail}
+    </Alert>
   );
 }
 
+const CHECKS = [
+  "Reading the document text",
+  "Finding parties, dates and payment terms",
+  "Working out the renewal notice deadline",
+  "Checking for missing or risky clauses",
+];
+
 export function AnalyzingPanel({ fileName }: { fileName: string }) {
   return (
-    <section className="card analyzing" aria-live="polite" aria-busy="true">
+    <Sheet as="section" className="analyzing" aria-live="polite" aria-busy="true" enter>
       <div className="analyzing-head">
-        <span className="spinner spinner--accent" aria-hidden="true" />
+        <Spinner tone="accent" />
         <div>
           <p className="analyzing-title">Analyzing {fileName}</p>
-          <p className="card-subtitle">
-            Reading the contract, extracting key terms and checking for risks. This can take up to a minute.
+          <p className="analyzing-sub">
+            Reading the contract, extracting key terms and checking for risks. This can take up to a
+            minute.
           </p>
         </div>
       </div>
-      <div className="progress" aria-hidden="true">
-        <span className="progress-bar" />
-      </div>
+      <ProgressBar label={`Analyzing ${fileName}`} />
       <ul className="analyzing-checks">
-        <li>Reading the document text</li>
-        <li>Finding parties, dates and payment terms</li>
-        <li>Working out the renewal notice deadline</li>
-        <li>Checking for missing or risky clauses</li>
+        {CHECKS.map((check, index) => (
+          <li key={check} className="ds-enter-fast" style={stagger(index + 1)}>
+            {check}
+          </li>
+        ))}
       </ul>
       <p className="analyzing-note">
-        Keep this tab open. Your results will appear here
-        {HOSTED_DEMO ? "." : ", and the analysis is saved to Past analyses."}
+        Keep this tab open. Your results will appear here, and the analysis is saved to your
+        private history.
       </p>
-    </section>
+    </Sheet>
   );
 }

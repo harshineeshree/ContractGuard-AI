@@ -1,0 +1,126 @@
+/* ==========================================================================
+   ContractGuard design system: tokens
+   "Paper on a desk": white sheets on a grey-green desk, serif headings,
+   teal ink, a yellow highlighter, a red pen for problems.
+   Every colour, size, shadow and duration in the app comes from here.
+   ========================================================================== */
+
+:root {
+  /* ---- Colour: surfaces ---- */
+  --color-desk: #e4e9e6;           /* page background */
+  --color-paper: #ffffff;          /* sheets, cards, inputs */
+  --color-paper-sunken: #f3f6f4;   /* wells inside a sheet */
+
+  /* ---- Colour: text and lines ---- */
+  --color-ink: #1c2230;            /* body text, primary button */
+  --color-ink-muted: #56625e;      /* secondary text, labels */
+  --color-line: #bfc9c5;           /* field underlines, dividers */
+  --color-line-soft: #dbe2df;      /* row separators */
+
+  /* ---- Colour: roles ---- */
+  --color-accent: #0e6b6b;         /* teal ink: links, focus, active tab */
+  --color-accent-strong: #0b5656;  /* hover on accent surfaces */
+  --color-accent-soft: rgba(14, 107, 107, 0.08);
+  --color-highlight: #ffe27a;      /* highlighter: emphasis, medium risk */
+  --color-highlight-ink: #1c2230;
+  --color-highlight-line: #c99a00;
+  --color-danger: #b3261e;         /* red pen: errors, high risk */
+  --color-danger-soft: rgba(179, 38, 30, 0.07);
+  --color-success: #0e7a4f;        /* low risk, confirmations */
+  --color-success-soft: rgba(14, 122, 79, 0.09);
+
+  /* ---- Typography ---- */
+  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+
+  --text-xs: 0.75rem;     /* 12px: stamps, flags */
+  --text-sm: 0.875rem;    /* 14px: labels, captions */
+  --text-md: 1rem;        /* 16px: body */
+  --text-lg: 1.15rem;     /* 18px: card titles, risk titles */
+  --text-xl: 1.35rem;     /* 22px: sheet titles */
+  --text-2xl: 1.6rem;     /* 26px: section titles */
+  --text-3xl: 1.9rem;     /* 30px: summary heading */
+  --text-display: clamp(2rem, 4.4vw, 3.1rem); /* hero */
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-body: 1.55;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ---- Spacing: 4px base ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---- Shape ---- */
+  --radius-sm: 3px;       /* stamps */
+  --radius-md: 4px;       /* sheets, wells */
+  --radius-lg: 8px;       /* buttons */
+  --radius-pill: 999px;   /* counters */
+
+  /* ---- Elevation ---- */
+  --shadow-sheet: 0 1px 0 var(--color-line), 0 12px 30px -24px rgba(0, 0, 0, 0.35);
+  --shadow-raised: 0 1px 0 var(--color-line), 0 24px 50px -28px rgba(0, 0, 0, 0.4);
+
+  /* ---- Motion: only these durations, only transform and opacity ---- */
+  --motion-100: 100ms;    /* press feedback */
+  --motion-150: 150ms;    /* hover lifts, small state changes */
+  --motion-200: 200ms;    /* alerts, tab indicator, view switches */
+  --motion-300: 300ms;    /* sheets entering, highlighter sweep */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);   /* things arriving */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);    /* things leaving */
+  --motion-distance: 8px; /* how far things travel as they enter */
+  --motion-stagger: 50ms; /* delay between items in a list */
+
+  /* ---- Focus ---- */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 3px;
+
+  /* ---- Layout ---- */
+  --container-width: 1120px;
+  --control-height-sm: 36px;
+  --control-height-md: 44px;
+  --control-height-lg: 52px;
+
+  color-scheme: light dark;
+}
+
+/* Dark desk: same roles, re-tuned for contrast. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-desk: #10191a;
+    --color-paper: #1a2526;
+    --color-paper-sunken: #212e2f;
+    --color-ink: #e8efec;
+    --color-ink-muted: #9baaa5;
+    --color-line: #3a4b4c;
+    --color-line-soft: #2c3a3b;
+
+    --color-accent: #4fc3c3;
+    --color-accent-strong: #7ad6d6;
+    --color-accent-soft: rgba(79, 195, 195, 0.1);
+    --color-highlight: #e8c94f;
+    --color-highlight-ink: #1c2230;
+    --color-highlight-line: #e8c94f;
+    --color-danger: #ff8c82;
+    --color-danger-soft: rgba(255, 140, 130, 0.1);
+    --color-success: #4fd39a;
+    --color-success-soft: rgba(79, 211, 154, 0.1);
+
+    --shadow-sheet: 0 1px 0 var(--color-line), 0 12px 30px -24px rgba(0, 0, 0, 0.7);
+    --shadow-raised: 0 1px 0 var(--color-line), 0 24px 50px -28px rgba(0, 0, 0, 0.8);
+  }
+}

@@ -24,11 +24,19 @@ function Svg({ size = 20, children }: IconProps & { children: ReactNode }) {
   );
 }
 
-export const ShieldIcon = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
-    <path d="M9 12l2 2 4-4" />
-  </Svg>
+// Filled brand shield with a check mark.
+export const BrandMark = ({ size = 34 }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <path d="M16 2 4 7v8c0 7.5 5 13 12 15 7-2 12-7.5 12-15V7z" fill="var(--color-accent)" />
+    <path
+      d="m10.5 16 4 4 7-8"
+      stroke="var(--color-paper)"
+      strokeWidth="2.6"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
 );
 
 export const UploadIcon = (p: IconProps) => (

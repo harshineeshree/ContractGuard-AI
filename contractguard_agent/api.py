@@ -1,18 +1,29 @@
+import logging
 import os
+from dataclasses import dataclass
 from pathlib import Path
 import shutil
 import tempfile
 
-from fastapi import FastAPI, File, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from .database import (
+    AuthServiceUnavailable,
+    get_user_id,
+    list_contracts,
+    save_analysis,
+)
 from .pipeline import analyze_contract_file
+
+
+logger = logging.getLogger("contractguard")
 
 
 app = FastAPI(
     title="ContractGuard AI",
     description="AI-powered contract intelligence and compliance API",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 
@@ -40,15 +51,59 @@ app.add_middleware(
 )
 
 
-# STORE_RESULTS=false: analyse and return the result, but save nothing
-# (no Supabase writes, no uploaded file kept). Use this on a public demo.
-# Default is true, which keeps the normal local behaviour.
+# STORE_RESULTS=false: analyse and return the result, but save nothing to
+# the user's history. Default is true: each signed-in user gets a private
+# history that only they can see (enforced by the database itself).
 STORE_RESULTS = os.getenv("STORE_RESULTS", "true").lower() != "false"
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 
-CONTRACTS_FOLDER = BASE_DIR / "contracts"
-CONTRACTS_FOLDER.mkdir(parents=True, exist_ok=True)
+# --------------------------------------------------
+# Sign-in check
+# --------------------------------------------------
+
+
+@dataclass
+class SignedInUser:
+    id: str
+    access_token: str
+
+
+def require_user(
+    authorization: str | None = Header(default=None),
+) -> SignedInUser:
+    """
+    Every contract endpoint needs a Supabase access token:
+    Authorization: Bearer <token>
+    """
+
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(
+            status_code=401,
+            detail="Sign in to use ContractGuard.",
+        )
+
+    access_token = authorization[len("bearer "):].strip()
+
+    try:
+        user_id = get_user_id(access_token)
+    except AuthServiceUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail="The sign-in service isn't responding. Try again in a moment.",
+        )
+
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Your session has expired. Sign in again.",
+        )
+
+    return SignedInUser(id=user_id, access_token=access_token)
+
+
+# --------------------------------------------------
+# Endpoints
+# --------------------------------------------------
 
 
 @app.get("/api/health")
@@ -60,7 +115,10 @@ def health_check():
 
 
 @app.post("/api/contracts/analyze")
-async def analyze_contract(file: UploadFile = File(...)):
+def analyze_contract(
+    file: UploadFile = File(...),
+    user: SignedInUser = Depends(require_user),
+):
 
     if not file.filename:
         return {
@@ -82,59 +140,50 @@ async def analyze_contract(file: UploadFile = File(...)):
 
     safe_filename = Path(file.filename).name
 
-    if STORE_RESULTS:
-        file_path = CONTRACTS_FOLDER / safe_filename
+    # The uploaded file only lives in a temporary folder that is deleted
+    # right after the analysis. Only the extracted summary can be saved.
+    with tempfile.TemporaryDirectory() as temp_folder:
+        file_path = Path(temp_folder) / safe_filename
 
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        # IMPORTANT:
-        # Analyze the actual uploaded/saved file.
-        report = analyze_contract_file(str(file_path))
+        report, metadata = analyze_contract_file(
+            str(file_path),
+            display_name=safe_filename,
+        )
 
-    else:
-        # Public demo: use a temporary folder that is deleted right
-        # after the analysis, and do not write to Supabase.
-        with tempfile.TemporaryDirectory() as temp_folder:
-            file_path = Path(temp_folder) / safe_filename
+    if metadata is None:
+        # The document could not be read; report holds the reason.
+        return {
+            "error": report
+        }
 
-            with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
+    saved = False
 
-            report = analyze_contract_file(
-                str(file_path),
-                store_results=False
-            )
+    if STORE_RESULTS:
+        try:
+            save_analysis(metadata, user.id, user.access_token)
+            saved = True
+        except Exception:
+            # The analysis still worked, so return it and say it wasn't saved.
+            logger.exception("Could not save the analysis to the user's history")
 
     return {
         "filename": safe_filename,
         "report": report,
+        "saved": saved,
     }
 
 
 @app.get("/api/contracts")
-def get_contracts():
+def get_contracts(user: SignedInUser = Depends(require_user)):
 
-    # On a public demo, set HISTORY_ENABLED=false so visitors cannot
-    # see contracts that other people uploaded.
-    if (
-        not STORE_RESULTS
-        or os.getenv("HISTORY_ENABLED", "true").lower() == "false"
-    ):
+    if not STORE_RESULTS:
         return {
             "contracts": []
         }
 
-    from .database import supabase
-
-    response = (
-        supabase
-        .table("contracts")
-        .select("*")
-        .order("created_at", desc=True)
-        .execute()
-    )
-
     return {
-        "contracts": response.data
+        "contracts": list_contracts(user.id, user.access_token)
     }

@@ -1,6 +1,8 @@
+import importlib
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from contractguard_agent import api
 from contractguard_agent.database import AuthServiceUnavailable
@@ -191,4 +193,58 @@ def test_cors_blocks_unknown_sites(client):
         "/api/contracts",
         headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
     )
+    assert "access-control-allow-origin" not in response.headers
+
+
+@pytest.fixture
+def client_with_origin_pattern(monkeypatch):
+    """The API rebuilt with ALLOWED_ORIGIN_REGEX set, then put back as it was."""
+
+    monkeypatch.setenv(
+        "ALLOWED_ORIGIN_REGEX",
+        r"https://contractguard-[a-z0-9-]+-my-team\.vercel\.app",
+    )
+    importlib.reload(api)
+    yield TestClient(api.app)
+    monkeypatch.delenv("ALLOWED_ORIGIN_REGEX")
+    importlib.reload(api)
+
+
+def preflight(client, origin):
+    return client.options(
+        "/api/contracts/analyze",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://contractguard-ai-my-team.vercel.app",
+        "https://contractguard-ai-git-main-my-team.vercel.app",
+        "https://contractguard-hee1yylv3-my-team.vercel.app",
+    ],
+)
+def test_cors_pattern_allows_every_address_of_the_site(client_with_origin_pattern, origin):
+    response = preflight(client_with_origin_pattern, origin)
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://contractguard-ai-other-team.vercel.app",
+        "https://contractguard-ai-my-team.vercel.app.evil.example",
+        "http://contractguard-ai-my-team.vercel.app",
+        "https://evil.example",
+    ],
+)
+def test_cors_pattern_must_match_the_whole_address(client_with_origin_pattern, origin):
+    response = preflight(client_with_origin_pattern, origin)
+    assert response.status_code == 400
     assert "access-control-allow-origin" not in response.headers

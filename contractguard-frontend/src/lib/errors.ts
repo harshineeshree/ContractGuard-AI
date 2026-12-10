@@ -12,11 +12,18 @@ export class AnalysisError extends Error {
   }
 }
 
-export const SERVER_UNREACHABLE: FriendlyError = {
-  title: "Can't reach the analysis server",
-  detail:
-    "ContractGuard couldn't connect to the backend. Check that the API server is running on port 8000, then try again.",
-};
+// Running locally, the usual cause is a backend that isn't started. On the
+// hosted site it is a server waking up after a quiet spell.
+export function serverUnreachable(local: boolean): FriendlyError {
+  return {
+    title: "Can't reach the analysis server",
+    detail: local
+      ? "ContractGuard couldn't connect to the backend. Check that the API server is running on port 8000, then try again."
+      : "The server may be starting up: after a quiet spell it can take up to a minute. Wait a moment, then try again.",
+  };
+}
+
+export const SERVER_UNREACHABLE: FriendlyError = serverUnreachable(import.meta.env.DEV);
 
 export function validateFile(file: File): FriendlyError | null {
   const name = file.name.toLowerCase();

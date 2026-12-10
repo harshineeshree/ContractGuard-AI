@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { AnalysisError, httpError, SERVER_UNREACHABLE, toFriendlyError, validateFile } from "./errors";
+import {
+  AnalysisError,
+  httpError,
+  SERVER_UNREACHABLE,
+  serverUnreachable,
+  toFriendlyError,
+  validateFile,
+} from "./errors";
 
 const file = (name: string, content = "text") => new File([content], name);
 
@@ -17,6 +24,20 @@ describe("validateFile", () => {
 
   it("rejects empty files", () => {
     expect(validateFile(file("empty.txt", ""))?.title).toBe("This file is empty");
+  });
+});
+
+describe("serverUnreachable", () => {
+  it("points a local developer at the backend on port 8000", () => {
+    expect(serverUnreachable(true).detail).toMatch(/port 8000/);
+  });
+
+  it("tells visitors of the hosted site the server may be starting", () => {
+    const { title, detail } = serverUnreachable(false);
+    expect(title).toBe("Can't reach the analysis server");
+    expect(detail).toMatch(/starting up/);
+    expect(detail).toMatch(/try again/i);
+    expect(detail).not.toMatch(/port|8000|backend/i);
   });
 });
 

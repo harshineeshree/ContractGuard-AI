@@ -68,7 +68,7 @@ Import components from `src/design-system` and use tokens instead of raw values.
 
 ## Tests
 
-Frontend (Vitest and Testing Library, 204 tests):
+Frontend (Vitest and Testing Library, 206 tests):
 
 ```
 cd contractguard-frontend
@@ -77,7 +77,7 @@ npm test
 
 They cover the report parser, wording rules, API calls, every design system component, the upload, results and history screens, sign-in, sign-up and password reset (with Supabase mocked), and the motion rules in the stylesheets.
 
-Backend (pytest, 34 tests), from the repo root:
+Backend (pytest, 41 tests), from the repo root:
 
 ```
 pip install -r requirements-dev.txt
@@ -96,6 +96,7 @@ Put these in a `.env` file locally, or in your host's dashboard. Never commit re
 | `SUPABASE_KEY` | Backend: Supabase **publishable** key (required). Never the secret key |
 | `STORE_RESULTS` | Backend: set to `false` to analyse without saving to history. Default is saving |
 | `ALLOWED_ORIGINS` | Backend: frontend web addresses it accepts, comma separated |
+| `ALLOWED_ORIGIN_REGEX` | Backend (optional): a pattern for more addresses of the same site, such as every Vercel deployment of the project. It must match the whole address |
 | `VITE_API_URL` | Frontend build setting: the backend address |
 | `VITE_SUPABASE_URL` | Frontend build setting: Supabase project address |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Frontend build setting: Supabase publishable key |

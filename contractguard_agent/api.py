@@ -42,9 +42,17 @@ for origin in os.getenv("ALLOWED_ORIGINS", "").split(","):
         allowed_origins.append(origin)
 
 
+# A host can serve one site at several addresses: Vercel gives every
+# deployment and branch its own. ALLOWED_ORIGIN_REGEX accepts all of them
+# with one pattern that must match the whole address, for example
+# https://my-app-[a-z0-9-]+-my-team\.vercel\.app
+allowed_origin_regex = os.getenv("ALLOWED_ORIGIN_REGEX", "").strip() or None
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=allowed_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -6,6 +6,14 @@ interface AuthErrorLike {
   status?: number;
 }
 
+// True when sign-in failed only because the confirmation link wasn't opened.
+export function isEmailNotConfirmed(error: AuthErrorLike | null | undefined): boolean {
+  return (
+    error?.code === "email_not_confirmed" ||
+    (error?.message ?? "").toLowerCase().includes("email not confirmed")
+  );
+}
+
 export function authErrorMessage(error: AuthErrorLike | null | undefined): string {
   const code = error?.code ?? "";
   const message = (error?.message ?? "").toLowerCase();
@@ -14,7 +22,7 @@ export function authErrorMessage(error: AuthErrorLike | null | undefined): strin
     return "That email and password don't match an account. Check them and try again.";
   }
 
-  if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
+  if (isEmailNotConfirmed(error)) {
     return "Confirm your email first: open the link we sent you, then sign in.";
   }
 

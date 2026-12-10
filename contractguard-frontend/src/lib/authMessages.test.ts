@@ -1,5 +1,21 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { authErrorMessage, cleanAuthParamsFromUrl, readLinkError } from "./authMessages";
+import {
+  authErrorMessage,
+  cleanAuthParamsFromUrl,
+  isEmailNotConfirmed,
+  readLinkError,
+} from "./authMessages";
+
+describe("isEmailNotConfirmed", () => {
+  it.each([
+    [{ code: "email_not_confirmed" }, true],
+    [{ message: "Email not confirmed" }, true],
+    [{ code: "invalid_credentials" }, false],
+    [null, false],
+  ])("%o → %s", (error, expected) => {
+    expect(isEmailNotConfirmed(error)).toBe(expected);
+  });
+});
 
 describe("authErrorMessage", () => {
   it.each([

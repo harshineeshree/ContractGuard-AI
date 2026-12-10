@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { isGoogleEnabled, supabase } from "../lib/supabase";
-import { authErrorMessage } from "../lib/authMessages";
+import { authErrorMessage, isEmailNotConfirmed } from "../lib/authMessages";
 import { isValidEmail, PASSWORD_RULES, passwordIsStrong, returnUrl } from "../lib/authRules";
 import {
   Alert,
@@ -158,6 +158,49 @@ function FormHeading({ title, sub }: { title: string; sub: ReactNode }) {
   );
 }
 
+// Sends the sign-up confirmation link again, for an account that hasn't
+// opened it yet (lost in spam, or expired).
+function ResendConfirmation({ email }: { email: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+
+  const resend = async () => {
+    if (!supabase) return;
+    setBusy(true);
+    setError("");
+    setSent(false);
+    const { error: resendError } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: returnUrl() },
+    });
+    setBusy(false);
+
+    if (resendError) setError(authErrorMessage(resendError));
+    else setSent(true);
+  };
+
+  return (
+    <div className="auth-resend">
+      <p className="auth-resend__ask">
+        Didn't get the email?{" "}
+        <Button variant="link" onClick={resend} loading={busy}>
+          Send the link again
+        </Button>
+      </p>
+      <FormMessage
+        error={error}
+        success={
+          sent
+            ? `A new link is on its way to ${email}. If it isn't there in a few minutes, check your spam folder.`
+            : ""
+        }
+      />
+    </div>
+  );
+}
+
 function GoogleButton({ onError }: { onError: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
 
@@ -208,6 +251,8 @@ function SignInForm({ googleReady, onForgot }: { googleReady: boolean; onForgot:
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // The email to offer a new confirmation link for, after that sign-in error.
+  const [unconfirmed, setUnconfirmed] = useState("");
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -217,13 +262,17 @@ function SignInForm({ googleReady, onForgot }: { googleReady: boolean; onForgot:
     };
     setErrors(next);
     setMessage("");
+    setUnconfirmed("");
     if (next.email || next.password || !supabase) return;
 
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     // On success the app switches to the workspace by itself.
-    if (error) setMessage(authErrorMessage(error));
+    if (error) {
+      setMessage(authErrorMessage(error));
+      if (isEmailNotConfirmed(error)) setUnconfirmed(email.trim());
+    }
   };
 
   return (
@@ -237,6 +286,7 @@ function SignInForm({ googleReady, onForgot }: { googleReady: boolean; onForgot:
         onChange={(v) => {
           setEmail(v);
           setErrors((e) => ({ ...e, email: undefined }));
+          setUnconfirmed("");
         }}
         error={errors.email}
         autoComplete="email"
@@ -260,6 +310,7 @@ function SignInForm({ googleReady, onForgot }: { googleReady: boolean; onForgot:
 
       <SubmitButton busy={busy}>{busy ? "Signing in…" : "Sign in"}</SubmitButton>
       <FormMessage error={message} success="" />
+      {unconfirmed && <ResendConfirmation key={unconfirmed} email={unconfirmed} />}
 
       {googleReady && <GoogleButton onError={setMessage} />}
     </form>
@@ -318,6 +369,7 @@ function SignUpForm({ googleReady }: { googleReady: boolean }) {
             </>
           }
         />
+        <ResendConfirmation email={sentTo} />
         <Button variant="link" onClick={() => setSentTo("")}>
           Use a different email
         </Button>

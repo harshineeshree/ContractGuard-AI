@@ -895,6 +895,23 @@
   margin-top: var(--space-4);
 }
 
+.auth-resend {
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.auth-resend__ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  color: var(--color-ink-muted);
+}
+
+.auth-resend .auth-message {
+  margin-top: var(--space-2);
+}
+
 .auth-divider {
   display: flex;
   align-items: center;

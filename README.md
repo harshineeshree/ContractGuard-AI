@@ -68,7 +68,7 @@ Import components from `src/design-system` and use tokens instead of raw values.
 
 ## Tests
 
-Frontend (Vitest and Testing Library, 206 tests):
+Frontend (Vitest and Testing Library, 214 tests):
 
 ```
 cd contractguard-frontend

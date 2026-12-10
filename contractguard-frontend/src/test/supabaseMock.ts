@@ -20,6 +20,7 @@ export function createSupabaseMock() {
     signUp: vi.fn<(input: unknown) => Promise<Result>>(async () => ok({ session: null })),
     signInWithOAuth: vi.fn<(input: unknown) => Promise<Result>>(async () => ok({})),
     resetPasswordForEmail: vi.fn<(email: string, options: unknown) => Promise<Result>>(async () => ok({})),
+    resend: vi.fn<(input: unknown) => Promise<Result>>(async () => ok({})),
     updateUser: vi.fn<(attributes: unknown) => Promise<Result>>(async () => ok({})),
     signOut: vi.fn(async () => ({ error: null })),
   };

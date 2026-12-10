@@ -77,6 +77,7 @@ describe("AuthPage: sign in", () => {
     await u.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("don't match an account");
+    expect(screen.queryByRole("button", { name: "Send the link again" })).toBeNull();
   });
 
   it("shows a busy button while signing in", async () => {
@@ -95,6 +96,57 @@ describe("AuthPage: sign in", () => {
     expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled();
     finish();
     await waitFor(() => expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled());
+  });
+
+  describe("with an email that isn't confirmed yet", () => {
+    const signInUnconfirmed = async (u: ReturnType<typeof user>) => {
+      mocks.supabase.auth.signInWithPassword.mockResolvedValueOnce({
+        data: {},
+        error: { code: "email_not_confirmed", message: "Email not confirmed" },
+      });
+      renderPage();
+      await u.type(screen.getByLabelText("Email"), " ada@example.com ");
+      await u.type(screen.getByLabelText("Password"), "Analytical1");
+      await u.click(screen.getByRole("button", { name: "Sign in" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Confirm your email first");
+    };
+
+    it("sends the confirmation link again to the typed email", async () => {
+      const u = user();
+      await signInUnconfirmed(u);
+      await u.click(screen.getByRole("button", { name: "Send the link again" }));
+
+      expect(mocks.supabase.auth.resend).toHaveBeenCalledWith({
+        type: "signup",
+        email: "ada@example.com",
+        options: { emailRedirectTo: `${window.location.origin}/` },
+      });
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "A new link is on its way to ada@example.com"
+      );
+    });
+
+    it("explains when the link was sent too recently", async () => {
+      mocks.supabase.auth.resend.mockResolvedValueOnce({
+        data: {},
+        error: { code: "over_email_send_rate_limit", message: "email rate limit exceeded" },
+      });
+      const u = user();
+      await signInUnconfirmed(u);
+      await u.click(screen.getByRole("button", { name: "Send the link again" }));
+
+      await waitFor(() =>
+        expect(screen.getAllByRole("alert").at(-1)).toHaveTextContent("Too many attempts")
+      );
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("hides the offer once the email is changed", async () => {
+      const u = user();
+      await signInUnconfirmed(u);
+      await u.type(screen.getByLabelText("Email"), "x");
+      expect(screen.queryByRole("button", { name: "Send the link again" })).toBeNull();
+    });
   });
 
   it("shows a notice passed in by the app", () => {
@@ -153,6 +205,24 @@ describe("AuthPage: create account", () => {
 
     await u.click(screen.getByRole("button", { name: "Use a different email" }));
     expect(screen.getByRole("heading", { name: "Create your account" })).toBeInTheDocument();
+  });
+
+  it("can send the confirmation link again", async () => {
+    const u = user();
+    renderPage();
+    await u.click(screen.getByRole("tab", { name: "Create account" }));
+    await u.type(screen.getByLabelText("Full name"), "Ada");
+    await u.type(screen.getByLabelText("Email"), "ada@example.com");
+    await u.type(screen.getByLabelText("Password"), "Analytical1");
+    await u.click(screen.getByRole("button", { name: "Create account" }));
+    await u.click(await screen.findByRole("button", { name: "Send the link again" }));
+
+    expect(mocks.supabase.auth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "ada@example.com",
+      options: { emailRedirectTo: `${window.location.origin}/` },
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent("A new link is on its way");
   });
 
   it("explains an existing account", async () => {
